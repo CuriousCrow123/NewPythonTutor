@@ -41,6 +41,7 @@ export function FramesHeap({ step, prevStep, focusId, setFocusId, pointerStyle, 
   const [div2, setDiv2] = usePersistedFrac("npt-div2", 0.65);
 
   const [collapsed, setCollapsed] = useState({ frames: false, heap: false, history: false });
+  const [showInternals, setShowInternals] = useState(false);
   const toggle = (col) => setCollapsed(p => {
     const next = { ...p, [col]: !p[col] };
     onAllCollapsed?.(next.frames && next.heap && next.history);
@@ -134,6 +135,12 @@ export function FramesHeap({ step, prevStep, focusId, setFocusId, pointerStyle, 
   const heapDiff = diffHeap(prevHeap, heap);
   const reachable = collectReachable(stack, globals, heap);
 
+  const dataReachable = useMemo(() => collectDataReachable(stack, globals, heap), [stack, globals, heap]);
+
+  const visibleReachable = dataReachable;
+  const hiddenReachable = reachable.filter(id => !dataReachable.includes(id));
+  const hiddenCount = hiddenReachable.length;
+
   const fc = collapsed.frames, hc = collapsed.heap, hic = collapsed.history;
 
   // Raw proportions from divider positions
@@ -158,28 +165,29 @@ export function FramesHeap({ step, prevStep, focusId, setFocusId, pointerStyle, 
         </div>
       ) : (
         <div className="frames-col">
-          <div className="section-label">
+          <div className="section-label clickable" onClick={() => toggle("frames")} title="collapse">
             frames
-            <button className="col-collapse-btn" onClick={() => toggle("frames")} title="collapse">▸</button>
           </div>
-          <FrameCard
-            name="<module>" meta="globals" isTop={stack.length === 0}
-            orderedNames={orderedGlobals} locals={globals} heap={heap}
-            focusId={focusId} setFocusId={setFocusAndReveal} pointerStyle={pointerStyle}
-            prevLocals={prevStep?.globals || {}} prevHeap={prevHeap}
-          />
-          {stack.map((f, i) => (
+          <div className="col-scroll">
             <FrameCard
-              key={f.frame_id || i}
-              name={f.func_name} meta={`frame ${f.frame_id}`}
-              isTop={f.is_highlighted} isZombie={f.is_zombie}
-              orderedNames={f.ordered_varnames} locals={f.encoded_locals || {}}
-              heap={heap} focusId={focusId} setFocusId={setFocusAndReveal}
-              pointerStyle={pointerStyle}
-              prevLocals={prevStep?.stack_to_render?.find(p => p.frame_id === f.frame_id)?.encoded_locals || {}}
-              prevHeap={prevHeap}
+              name="<module>" meta="globals" isTop={stack.length === 0}
+              orderedNames={orderedGlobals} locals={globals} heap={heap}
+              focusId={focusId} setFocusId={setFocusAndReveal} pointerStyle={pointerStyle}
+              prevLocals={prevStep?.globals || {}} prevHeap={prevHeap}
             />
-          ))}
+            {stack.map((f, i) => (
+              <FrameCard
+                key={f.frame_id || i}
+                name={f.func_name} meta={`frame ${f.frame_id}`}
+                isTop={f.is_highlighted} isZombie={f.is_zombie}
+                orderedNames={f.ordered_varnames} locals={f.encoded_locals || {}}
+                heap={heap} focusId={focusId} setFocusId={setFocusAndReveal}
+                pointerStyle={pointerStyle}
+                prevLocals={prevStep?.stack_to_render?.find(p => p.frame_id === f.frame_id)?.encoded_locals || {}}
+                prevHeap={prevHeap}
+              />
+            ))}
+          </div>
         </div>
       )}
 
@@ -195,27 +203,47 @@ export function FramesHeap({ step, prevStep, focusId, setFocusId, pointerStyle, 
         </div>
       ) : (
         <div className="heap-col">
-          <div className="section-label">
+          <div className="section-label clickable" onClick={() => toggle("heap")} title="collapse">
             heap
             <span style={{ flex: "0 0 auto", color: "var(--fg-muted)", textTransform: "none", letterSpacing: 0 }}>
-              · {Object.keys(heap).length}
+              · {visibleReachable.length}
             </span>
-            <button className="col-collapse-btn" onClick={() => toggle("heap")} title="collapse">▸</button>
           </div>
-          {reachable.length === 0 && (
-            <div style={{ color: "var(--fg-muted)", fontSize: 12, fontStyle: "italic" }}>
-              no compound objects yet
-            </div>
-          )}
-          {reachable.map((id) => (
-            <HeapObjCard
-              key={id} id={id} obj={heap[id]} heap={heap}
-              inboundCount={inboundCount[id] || 0} isFocus={focusId === id}
-              diff={heapDiff[id]} diffIntensity={diffIntensity}
-              onClick={() => setFocusAndReveal(id)}
-              pointerStyle={pointerStyle} setFocusId={setFocusAndReveal}
-            />
-          ))}
+          <div className="col-scroll">
+            {visibleReachable.length === 0 && hiddenCount === 0 && (
+              <div style={{ color: "var(--fg-muted)", fontSize: 12, fontStyle: "italic" }}>
+                no compound objects yet
+              </div>
+            )}
+            {visibleReachable.map((id) => (
+              <HeapObjCard
+                key={id} id={id} obj={heap[id]} heap={heap}
+                inboundCount={inboundCount[id] || 0} isFocus={focusId === id}
+                diff={heapDiff[id]} diffIntensity={diffIntensity}
+                onClick={() => setFocusAndReveal(id)}
+                pointerStyle={pointerStyle} setFocusId={setFocusAndReveal}
+              />
+            ))}
+            {hiddenCount > 0 && (
+              <div className="heap-internals-divider" onClick={() => setShowInternals(s => !s)}>
+                <span className="heap-internals-arrow">{showInternals ? "▾" : "▸"}</span>
+                {hiddenCount} internal{hiddenCount !== 1 ? "s" : ""} (functions, classes, descriptors)
+              </div>
+            )}
+            {showInternals && hiddenCount > 0 && (
+              <div className="heap-internals-section">
+                {hiddenReachable.map((id) => (
+                  <HeapObjCard
+                    key={id} id={id} obj={heap[id]} heap={heap}
+                    inboundCount={inboundCount[id] || 0} isFocus={focusId === id}
+                    diff={heapDiff[id]} diffIntensity={diffIntensity}
+                    onClick={() => setFocusAndReveal(id)}
+                    pointerStyle={pointerStyle} setFocusId={setFocusAndReveal}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -231,26 +259,27 @@ export function FramesHeap({ step, prevStep, focusId, setFocusId, pointerStyle, 
         </div>
       ) : (
         <div className="history-col">
-          <div className="section-label">
+          <div className="section-label clickable" onClick={() => toggle("history")} title="collapse">
             object history{focusId && <span style={{ textTransform: "none", letterSpacing: 0, color: "var(--fg-dim)" }}>· id{focusId}</span>}
-            <button className="col-collapse-btn" onClick={() => toggle("history")} title="collapse">▸</button>
           </div>
-          {!focusId && <div className="empty" style={{ padding: "12px 0" }}>click an object in frames or heap</div>}
-          {focusId && (
-            <div className="history-cards">
-              {historyEvents.map((e, i) => (
-                <div key={i}
-                     className={"history-card" + (e.step === currentStep || e.causeStep === currentStep ? " now" : "")}
-                     onClick={() => onRevealLine?.(e.line)}>
-                  {(e.step === currentStep || e.causeStep === currentStep) && <span className="now-badge">now</span>}
-                  <div className="step">step {e.step + 1} · L{e.line}</div>
-                  <div className="event">{e.what}</div>
-                  <div className="value">{e.preview}</div>
-                </div>
-              ))}
-              {historyEvents.length === 0 && <div className="empty">no history yet</div>}
-            </div>
-          )}
+          <div className="col-scroll">
+            {!focusId && <div className="empty" style={{ padding: "12px 0" }}>click an object in frames or heap</div>}
+            {focusId && (
+              <div className="history-cards">
+                {historyEvents.map((e, i) => (
+                  <div key={i}
+                       className={"history-card" + (e.step === currentStep || e.causeStep === currentStep ? " now" : "")}
+                       onClick={() => onRevealLine?.(e.line)}>
+                    {(e.step === currentStep || e.causeStep === currentStep) && <span className="now-badge">now</span>}
+                    <div className="step">step {e.step + 1} · L{e.line}</div>
+                    <div className="event">{e.what}</div>
+                    <div className="value">{e.preview}</div>
+                  </div>
+                ))}
+                {historyEvents.length === 0 && <div className="empty">no history yet</div>}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -481,6 +510,32 @@ export function collectReachable(stack, globals, heap) {
     else if (t === "INSTANCE") for (let i = 2; i < obj.length; i++) visit(obj[i][1]);
     else if (t === "INSTANCE_PPRINT") for (let i = 3; i < obj.length; i++) visit(obj[i][1]);
     else if (t === "CLASS") for (let i = 3; i < obj.length; i++) visit(obj[i][1]);
+  }
+  return order;
+}
+
+function isDataType(t) {
+  return t === "LIST" || t === "TUPLE" || t === "SET" || t === "DICT" || t === "HEAP_PRIMITIVE"
+    || t === "INSTANCE" || t === "INSTANCE_PPRINT";
+}
+
+function collectDataReachable(stack, globals, heap) {
+  const seen = new Set();
+  const order = [];
+  const queue = [];
+  const visit = (v) => { if (Array.isArray(v) && v[0] === "REF") queue.push(v[1]); };
+  for (const k in globals) visit(globals[k]);
+  for (const f of stack) { for (const k in (f.encoded_locals || {})) visit(f.encoded_locals[k]); }
+  while (queue.length) {
+    const id = queue.shift();
+    if (seen.has(id) || !heap[id]) continue;
+    const obj = heap[id]; const t = obj[0];
+    if (!isDataType(t)) continue;
+    seen.add(id); order.push(id);
+    if (t === "LIST" || t === "TUPLE" || t === "SET") for (let i = 1; i < obj.length; i++) visit(obj[i]);
+    else if (t === "DICT") for (let i = 1; i < obj.length; i++) { visit(obj[i][0]); visit(obj[i][1]); }
+    else if (t === "INSTANCE") for (let i = 2; i < obj.length; i++) visit(obj[i][1]);
+    else if (t === "INSTANCE_PPRINT") for (let i = 3; i < obj.length; i++) visit(obj[i][1]);
   }
   return order;
 }

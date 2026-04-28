@@ -775,19 +775,33 @@ button { font-family: inherit; color: inherit; }
   opacity: 1;
 }
 .frames-col, .heap-col {
-  overflow: auto;
-  padding: 14px;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+}
+.frames-col > .section-label, .heap-col > .section-label {
+  flex-shrink: 0;
+}
+.frames-col > .col-scroll, .heap-col > .col-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 0 14px 14px;
 }
 .frames-col {
   background: var(--bg);
 }
 .heap-col { background: var(--bg); }
 .history-col {
-  overflow: auto;
-  padding: 14px;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   background: var(--bg);
+}
+.history-col > .section-label { flex-shrink: 0; }
+.history-col > .col-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 0 14px 14px;
 }
 .history-track-bar {
   display: flex;
@@ -819,18 +833,8 @@ button { font-family: inherit; color: inherit; }
   color: var(--fg-muted);
   white-space: nowrap;
 }
-.col-collapse-btn {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: var(--fg-dim);
-  cursor: pointer;
-  font-size: 14px;
-  padding: 0 4px;
-  margin-left: auto;
-  line-height: 1;
-}
-.col-collapse-btn:hover { color: var(--fg); }
+.section-label.clickable { cursor: pointer; }
+.section-label.clickable:hover { background: var(--bg-elev); color: var(--fg-soft); }
 
 .section-label {
   font-size: 10px;
@@ -839,6 +843,8 @@ button { font-family: inherit; color: inherit; }
   color: var(--fg-muted);
   margin-bottom: 10px;
   display: flex; align-items: center; gap: 8px;
+  background: var(--bg);
+  padding: 12px 14px 6px;
 }
 .section-label::before {
   content: ""; flex: 0 0 12px; height: 1px; background: var(--fg-dim);
@@ -879,19 +885,49 @@ button { font-family: inherit; color: inherit; }
 .frame-card .fname .name { color: var(--accent); font-weight: 600; }
 .frame-card .fname .meta { color: var(--fg-muted); font-size: 10px; }
 .var-row {
-  display: grid; grid-template-columns: 1fr auto;
-  gap: 8px; padding: 2px 0;
+  display: flex; flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px; padding: 2px 0;
   align-items: center;
 }
-.var-row .vname { color: var(--fg-soft); }
+.var-row .vname { color: var(--fg-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .var-row .vval {
   color: var(--fg);
   font-size: var(--viz-font-size, 12px);
-  text-align: right;
   overflow: hidden;
   min-width: 0;
+  margin-left: auto;
 }
 .var-row.changed { background: var(--hl-mut); border-radius: 3px; padding: 2px 4px; margin: 0 -4px; }
+
+.heap-internals-section {
+  padding-top: 4px;
+}
+.heap-internals-divider {
+  font-size: 10px;
+  color: var(--fg-dim);
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  padding: 8px 0;
+  margin-top: 12px;
+  border-top: 1px dashed var(--border);
+  z-index: 1;
+}
+.heap-internals-divider:hover { color: var(--fg-muted); }
+.heap-internals-arrow { font-size: 11px; width: 12px; text-align: center; }
+.heap-internals-section .heap-obj {
+  opacity: 0.5;
+  font-size: 10px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+}
+.heap-internals-section .heap-obj:hover { opacity: 0.8; }
 
 .heap-obj {
   background: var(--bg-elev);

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>NewPythonTutor — Wireframes</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --ink-soft: #4a4a4a;
+    --ink-muted: #888;
+    --paper: #fafaf7;
+    --paper-2: #f3f2ec;
+    --line: #1a1a1a;
+    --accent: #e85d3a;     /* warm red, like a marker */
+    --accent-2: #2a6fdb;   /* blue ink */
+    --accent-3: #d4a017;   /* highlighter yellow */
+    --accent-4: #2d8a5f;   /* green ink */
+  }
+  body { background: var(--paper); color: var(--ink); }
+  .wf-root { font-family: 'Kalam', cursive; }
+  .wf-mono { font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+  .wf-hand { font-family: 'Caveat', cursive; }
+  .wf-ui { font-family: 'Inter', sans-serif; }
+
+  .sketch-box {
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--paper);
+    position: relative;
+  }
+  .sketch-box.dashed { border-style: dashed; border-width: 1.5px; }
+  .sketch-box.thin { border-width: 1px; }
+  .sketch-box.dark { background: #2a2a28; color: #f3f2ec; border-color: #f3f2ec; }
+  .sketch-box.muted { background: var(--paper-2); }
+
+  .scribble {
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 4px,
+      rgba(0,0,0,0.08) 4px 5px
+    );
+  }
+  .scribble-strong {
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 3px,
+      rgba(0,0,0,0.18) 3px 4px
+    );
+  }
+
+  .label-tag {
+    position: absolute;
+    background: var(--accent-3);
+    color: var(--ink);
+    font-family: 'Caveat', cursive;
+    font-size: 18px;
+    padding: 2px 8px;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    transform: rotate(-2deg);
+    z-index: 5;
+    white-space: nowrap;
+  }
+
+  .arrow-hand {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .arrow-hand.accent { stroke: var(--accent); stroke-width: 2; }
+  .arrow-hand.accent2 { stroke: var(--accent-2); stroke-width: 2; }
+
+  .pill {
+    display: inline-block;
+    padding: 1px 8px;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    background: var(--paper);
+  }
+  .pill.filled { background: var(--ink); color: var(--paper); }
+  .pill.warm { background: var(--accent); color: white; border-color: var(--accent); }
+  .pill.cool { background: var(--accent-2); color: white; border-color: var(--accent-2); }
+
+  .underline-hand {
+    text-decoration: underline wavy var(--accent);
+    text-underline-offset: 3px;
+  }
+
+  /* sketchy code line */
+  .code-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 2px 8px;
+    color: var(--ink-soft);
+    border-left: 2px solid transparent;
+  }
+  .code-line.active {
+    background: rgba(232, 93, 58, 0.12);
+    border-left-color: var(--accent);
+    color: var(--ink);
+  }
+  .code-line .ln {
+    display: inline-block;
+    width: 18px;
+    color: var(--ink-muted);
+    user-select: none;
+  }
+
+  /* hand-drawn dotted divider */
+  .dotted-h { border-top: 2px dotted var(--ink-soft); }
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="wireframes/shared.jsx"></script>
+<script type="text/babel" src="wireframes/direction-a.jsx"></script>
+<script type="text/babel" src="wireframes/direction-b.jsx"></script>
+<script type="text/babel" src="wireframes/direction-c.jsx"></script>
+<script type="text/babel" src="wireframes/direction-d.jsx"></script>
+<script type="text/babel" src="wireframes/direction-e.jsx"></script>
+<script type="text/babel" src="wireframes/direction-f.jsx"></script>
+<script type="text/babel" src="wireframes/intro.jsx"></script>
+<script type="text/babel" src="wireframes/main.jsx"></script>
+</body>
+</html>

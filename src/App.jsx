@@ -1,11 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Editor, reapplyTheme } from "./components/Editor";
 import { Timeline } from "./components/Timeline";
 import { Console } from "./components/Console";
 import { FramesHeap } from "./components/viz/FramesHeap";
-import { ForceGraph } from "./components/viz/ForceGraph";
-import { HistoryStrip } from "./components/viz/HistoryStrip";
-import { InlineGutter } from "./components/viz/InlineGutter";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { useSettings } from "./lib/use-settings";
 import { ensurePyodide, runTrace } from "./lib/tracer";
@@ -43,21 +40,23 @@ print('answer =', answer)
 const SETTINGS_DEFAULTS = {
   palette: "tokyo-night",
   fontFamily: "JetBrains Mono",
+  fontSize: 13,
+  vizFontSize: 12,
   lineHeight: 1.5,
   pointerStyle: "arrow",
   diffIntensity: 1,
 };
 
 export default function App() {
+  const editorRef = useRef(null);
   const [settings, setSetting] = useSettings(SETTINGS_DEFAULTS);
   const [code, setCode] = useState(SAMPLE);
   const [inputLines, setInputLines] = useState([]);
   const [trace, setTrace] = useState(null);
   const [step, setStep] = useState(0);
-  const [tab, setTab] = useState("frames");
   const [focusId, setFocusId] = useState(null);
-  const [pinned, setPinned] = useState(new Set());
   const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [vizAllCollapsed, setVizAllCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [leftFrac, setLeftFrac] = useState(() => {
@@ -122,8 +121,9 @@ export default function App() {
     document.documentElement.style.setProperty("--line-height", String(settings.lineHeight));
     const fontDef = FONTS.find(f => f.id === settings.fontFamily) || FONTS[0];
     document.documentElement.style.setProperty("--mono-font", fontDef.stack);
+    document.documentElement.style.setProperty("--viz-font-size", settings.vizFontSize + "px");
     setTimeout(reapplyTheme, 16);
-  }, [settings.palette, settings.fontFamily, settings.lineHeight]);
+  }, [settings.palette, settings.fontFamily, settings.lineHeight, settings.vizFontSize]);
 
   const runCode = useCallback(async (c, lines, opts = {}) => {
     setRunning(true);
@@ -207,11 +207,8 @@ export default function App() {
     : rawStep;
   const prev = step > 0 ? steps[step - 1] : null;
 
-  const togglePin = (id) => setPinned(prev => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
+  const prevLine = prev?.line || null;
+
 
   const toggleBreakpoint = (line) =>
     setBreakpoints(b => b.includes(line) ? b.filter(x => x !== line) : [...b, line]);
@@ -225,15 +222,16 @@ export default function App() {
           <div className="logo">new<span className="accent">python</span>tutor</div>
           <div className="bar"><div className="fill" style={{ width: boot.pct + "%" }} /></div>
           <div className="status">{boot.progress}…</div>
+          <div className="credit">inspired by <a href="https://pythontutor.com/" target="_blank" rel="noopener noreferrer">pythontutor</a> & <a href="https://github.com/livinNector/live-py-tutor" target="_blank" rel="noopener noreferrer">live-py-tutor</a></div>
         </div>
       )}
 
       <div className="app">
         <div className="titlebar">
-          <div className="traffic"><span/><span/><span/></div>
           <div className="file">main.py</div>
           <span style={{ color: "var(--fg-muted)", fontSize: 11 }}>· python 3.11 · pyodide</span>
           <div className="spacer" />
+          <span className="titlebar-credit">inspired by <a href="https://pythontutor.com/" target="_blank" rel="noopener noreferrer">pythontutor</a> & <a href="https://github.com/livinNector/live-py-tutor" target="_blank" rel="noopener noreferrer">live-py-tutor</a></span>
           <div className="right">
             <button className="btn ghost" onClick={() => setSettingsOpen(o => !o)} title="Settings">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -241,7 +239,6 @@ export default function App() {
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
               </svg>
             </button>
-            <button className="btn ghost" onClick={() => { setCode(SAMPLE); runCode(SAMPLE, []); }}>↺ reset</button>
             <button className="btn primary" onClick={() => runCode(code, [])} disabled={running || !!boot}>
               {running ? "tracing…" : "▶ run"}
             </button>
@@ -252,14 +249,16 @@ export default function App() {
           className="main-row"
           style={{
             gridTemplateColumns: leftCollapsed
-              ? "36px 1fr"
-              : `${leftFrac.toFixed(4)}fr 4px ${(1 - leftFrac).toFixed(4)}fr`,
+              ? (vizAllCollapsed ? "36px 1fr auto" : "36px 1fr")
+              : vizAllCollapsed
+                ? `1fr 4px auto`
+                : `${leftFrac.toFixed(4)}fr 4px ${(1 - leftFrac).toFixed(4)}fr`,
           }}
         >
           {leftCollapsed ? (
             <div className="left-col collapsed" onClick={() => setLeftCollapsed(false)} title="expand">
               <div className="left-rail">
-                <span style={{ fontSize: 14, color: "var(--accent)" }}>▸</span>
+                <span style={{ fontSize: 24, color: "var(--accent)" }}>▸</span>
                 <span className="rail-label">code · i/o</span>
                 {curStep?.line && <span className="ref-pill" style={{ fontSize: 9 }}>L{curStep.line}</span>}
               </div>
@@ -272,15 +271,17 @@ export default function App() {
               <div className="left-section left-code">
                 <div className="header">
                   <div className="label"><div className="dot" /> code</div>
-                  <button className="btn ghost icon" onClick={() => setLeftCollapsed(true)} title="collapse">◂</button>
+                  <button className="btn ghost collapse-btn" onClick={() => setLeftCollapsed(true)} title="collapse">◂</button>
                 </div>
                 <Editor
+                  ref={editorRef}
                   value={code}
                   onChange={setCode}
                   activeLine={curStep?.line}
+                  prevLine={prevLine}
                   breakpoints={breakpoints}
                   onToggleBreakpoint={toggleBreakpoint}
-                  fontSize={13}
+                  fontSize={settings.fontSize}
                   fontFamily={fontDef.stack}
                 />
               </div>
@@ -318,25 +319,9 @@ export default function App() {
           )}
 
           <div className="right-col">
-            <div className="tab-bar">
-              {[
-                { id: "frames",  label: "frames + heap" },
-                { id: "graph",   label: "force graph" },
-                { id: "history", label: "history" },
-                { id: "inline",  label: "inline" },
-              ].map(t => (
-                <div key={t.id}
-                     className={"tab" + (tab === t.id ? " active" : "")}
-                     onClick={() => setTab(t.id)}>
-                  {t.label}
-                  {t.id === "frames" && curStep && <span className="badge">{Object.keys(curStep.heap || {}).length}</span>}
-                  {t.id === "history" && pinned.size > 0 && <span className="badge">{pinned.size}</span>}
-                </div>
-              ))}
-            </div>
             <div className="viz-pane">
               {!trace && <div style={{ padding: 24, color: "var(--fg-muted)" }}>no trace yet — click ▶ run</div>}
-              {trace && tab === "frames" && (
+              {trace && (
                 <FramesHeap
                   step={curStep}
                   prevStep={prev}
@@ -344,23 +329,11 @@ export default function App() {
                   setFocusId={setFocusId}
                   pointerStyle={settings.pointerStyle}
                   diffIntensity={settings.diffIntensity}
-                />
-              )}
-              {trace && tab === "graph" && (
-                <ForceGraph step={curStep} focusId={focusId} setFocusId={setFocusId} />
-              )}
-              {trace && tab === "history" && (
-                <HistoryStrip
                   trace={steps}
-                  current={step}
-                  focusId={focusId}
-                  setFocusId={setFocusId}
-                  pinnedIds={pinned}
-                  togglePin={togglePin}
+                  currentStep={step}
+                  onRevealLine={(line) => editorRef.current?.revealLine(line)}
+                  onAllCollapsed={setVizAllCollapsed}
                 />
-              )}
-              {trace && tab === "inline" && (
-                <InlineGutter code={trace.code} step={curStep} prevStep={prev} />
               )}
               {curStep?.event === "uncaught_exception" && (
                 <div className="error-toast">{curStep.exception_msg}</div>
@@ -386,6 +359,7 @@ export default function App() {
         setSetting={setSetting}
         palettes={PALETTES}
         fonts={FONTS}
+        onReset={() => { for (const [k, v] of Object.entries(SETTINGS_DEFAULTS)) setSetting(k, v); }}
       />
     </>
   );

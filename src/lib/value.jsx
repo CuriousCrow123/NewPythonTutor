@@ -27,15 +27,15 @@ export function primText(v) {
 export function labelForObj(obj, id) {
   if (!obj) return `id${id}`;
   const t = obj[0];
-  if (t === "LIST") return `list[${obj.length - 1}]·${id}`;
-  if (t === "TUPLE") return `tuple(${obj.length - 1})·${id}`;
-  if (t === "SET") return `set{${obj.length - 1}}·${id}`;
-  if (t === "DICT") return `dict{${obj.length - 1}}·${id}`;
-  if (t === "INSTANCE" || t === "INSTANCE_PPRINT") return `${obj[1]}·${id}`;
+  if (t === "LIST") return `list[${obj.length - 1}]`;
+  if (t === "TUPLE") return `tuple(${obj.length - 1})`;
+  if (t === "SET") return `set{${obj.length - 1}}`;
+  if (t === "DICT") return `dict{${obj.length - 1}}`;
+  if (t === "INSTANCE" || t === "INSTANCE_PPRINT") return obj[1];
   if (t === "CLASS") return `class ${obj[1]}`;
   if (t === "FUNCTION") return `fn ${obj[1]}`;
   if (t === "module") return `mod ${obj[1]}`;
-  if (t === "HEAP_PRIMITIVE") return `${obj[1]}·${id}`;
+  if (t === "HEAP_PRIMITIVE") return obj[1];
   return `id${id}`;
 }
 
@@ -58,9 +58,13 @@ export function ValueInline({ value, heap, depth = 0, focusId = null, onRefClick
                    data-ref-from={id}
                    onClick={() => onRefClick?.(id)}>id{id}</span>;
     }
+    const label = labelForObj(obj, id);
     return <span className={"ref-pill" + (id === focusId ? " warm" : "")}
                  data-ref-from={id}
-                 onClick={() => onRefClick?.(id)}>{labelForObj(obj, id)}</span>;
+                 onClick={() => onRefClick?.(id)}>
+      <span className="ref-id">id{id}</span>
+      <span className="ref-label">{label}</span>
+    </span>;
   }
   return <span>{primText(value)}</span>;
 }

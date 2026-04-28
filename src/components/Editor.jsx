@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useImperativeHandle, forwardRef } from "react";
 import MonacoEditor, { loader } from "@monaco-editor/react";
 import { getMonacoVsPath } from "../lib/cdn-fallback";
 
@@ -64,9 +64,26 @@ export function reapplyTheme() {
 
 configureMonacoLoader();
 
-export function Editor({ value, onChange, activeLine, breakpoints, onToggleBreakpoint, fontSize = 13, fontFamily }) {
+export const Editor = forwardRef(function Editor({ value, onChange, activeLine, prevLine, breakpoints, onToggleBreakpoint, fontSize = 13, fontFamily }, ref) {
   const editorRef = useRef(null);
   const decorationsRef = useRef([]);
+  const flashRef = useRef([]);
+
+  useImperativeHandle(ref, () => ({
+    revealLine(line) {
+      const ed = editorRef.current;
+      if (!ed || !monacoInstance || !line) return;
+      ed.revealLineInCenterIfOutsideViewport(line);
+      const decos = [{
+        range: new monacoInstance.Range(line, 1, line, 1),
+        options: { isWholeLine: true, className: "npt-flash-line" },
+      }];
+      flashRef.current = ed.deltaDecorations(flashRef.current, decos);
+      setTimeout(() => {
+        flashRef.current = ed.deltaDecorations(flashRef.current, []);
+      }, 1500);
+    },
+  }), []);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const onToggleRef = useRef(onToggleBreakpoint);
@@ -108,6 +125,16 @@ export function Editor({ value, onChange, activeLine, breakpoints, onToggleBreak
     if (!ed || !monacoInstance) return;
     const ln = activeLine;
     const decos = [];
+    if (prevLine && prevLine !== ln) {
+      decos.push({
+        range: new monacoInstance.Range(prevLine, 1, prevLine, 1),
+        options: {
+          isWholeLine: true,
+          className: "npt-executed-line",
+          marginClassName: "npt-executed-margin",
+        },
+      });
+    }
     if (ln) {
       decos.push({
         range: new monacoInstance.Range(ln, 1, ln, 1),
@@ -131,7 +158,7 @@ export function Editor({ value, onChange, activeLine, breakpoints, onToggleBreak
       });
     }
     decorationsRef.current = ed.deltaDecorations(decorationsRef.current, decos);
-  }, [activeLine, breakpoints]);
+  }, [activeLine, prevLine, breakpoints]);
 
   return (
     <MonacoEditor
@@ -157,4 +184,4 @@ export function Editor({ value, onChange, activeLine, breakpoints, onToggleBreak
       }}
     />
   );
-}
+});

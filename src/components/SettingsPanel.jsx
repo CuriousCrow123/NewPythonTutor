@@ -1,6 +1,6 @@
 import { useRef, useEffect } from "react";
 
-export function SettingsPanel({ open, onClose, settings, setSetting, palettes, fonts }) {
+export function SettingsPanel({ open, onClose, settings, setSetting, palettes, fonts, onReset }) {
   const panelRef = useRef(null);
 
   useEffect(() => {
@@ -57,47 +57,28 @@ export function SettingsPanel({ open, onClose, settings, setSetting, palettes, f
 
         <div className="settings-section">
           <label className="settings-label">
-            Line height <span className="settings-value">{settings.lineHeight.toFixed(2)}</span>
+            Editor font size <span className="settings-value">{settings.fontSize}px</span>
           </label>
-          <input
-            type="range"
-            className="settings-slider"
-            min={1.2} max={2.0} step={0.05}
-            value={settings.lineHeight}
-            onChange={(e) => setSetting("lineHeight", Number(e.target.value))}
-          />
-        </div>
-
-        <div className="settings-section">
-          <label className="settings-label">Pointer style</label>
-          <div className="settings-radio-group">
-            {[
-              { value: "arrow", label: "arrows" },
-              { value: "inline", label: "inline" },
-              { value: "text", label: "text" },
-            ].map(o => (
-              <button
-                key={o.value}
-                className={"settings-radio" + (settings.pointerStyle === o.value ? " active" : "")}
-                onClick={() => setSetting("pointerStyle", o.value)}
-              >
-                {o.label}
-              </button>
-            ))}
+          <div className="settings-font-size">
+            <button className="settings-size-btn" onClick={() => setSetting("fontSize", Math.max(8, settings.fontSize - 1))}>−</button>
+            <span className="settings-size-value">{settings.fontSize}</span>
+            <button className="settings-size-btn" onClick={() => setSetting("fontSize", Math.min(24, settings.fontSize + 1))}>+</button>
           </div>
         </div>
 
         <div className="settings-section">
           <label className="settings-label">
-            Diff intensity <span className="settings-value">{settings.diffIntensity.toFixed(1)}</span>
+            Viz font size <span className="settings-value">{settings.vizFontSize}px</span>
           </label>
-          <input
-            type="range"
-            className="settings-slider"
-            min={0} max={2} step={0.1}
-            value={settings.diffIntensity}
-            onChange={(e) => setSetting("diffIntensity", Number(e.target.value))}
-          />
+          <div className="settings-font-size">
+            <button className="settings-size-btn" onClick={() => setSetting("vizFontSize", Math.max(8, settings.vizFontSize - 1))}>−</button>
+            <span className="settings-size-value">{settings.vizFontSize}</span>
+            <button className="settings-size-btn" onClick={() => setSetting("vizFontSize", Math.min(20, settings.vizFontSize + 1))}>+</button>
+          </div>
+        </div>
+
+        <div className="settings-section">
+          <button className="settings-reset" onClick={onReset}>↺ Reset settings</button>
         </div>
       </div>
     </div>

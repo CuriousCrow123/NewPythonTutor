@@ -24,18 +24,7 @@ const FONTS = [
   { id: "SF Mono", stack: '"SF Mono", "Menlo", monospace' },
 ];
 
-const SAMPLE = `def factorial(n):
-    if n <= 1:
-        return 1
-    return n * factorial(n-1)
-
-fruits = ['apple', 'kiwi', 'mango']
-aliases = fruits          # alias!
-fruits.append('cherry')
-
-answer = factorial(int(input()))
-print('answer =', answer)
-`;
+const SAMPLE_URL = `${import.meta.env.BASE_URL}samples/python_cafe.py`;
 
 const SETTINGS_DEFAULTS = {
   palette: "tokyo-night",
@@ -50,7 +39,7 @@ const SETTINGS_DEFAULTS = {
 export default function App() {
   const editorRef = useRef(null);
   const [settings, setSetting] = useSettings(SETTINGS_DEFAULTS);
-  const [code, setCode] = useState(SAMPLE);
+  const [code, setCode] = useState("");
   const [inputLines, setInputLines] = useState([]);
   const [trace, setTrace] = useState(null);
   const [step, setStep] = useState(0);
@@ -144,21 +133,31 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     const stages = [
+      ["loading sample", 10],
       ["loading runtime", 30],
       ["loading tracer", 70],
       ["ready", 100],
     ];
-    ensurePyodide((msg) => {
-      if (cancelled) return;
-      const found = stages.find(s => s[0] === msg);
-      setBoot({ progress: msg, pct: found ? found[1] : 0 });
-    }).then(() => {
-      if (!cancelled) {
-        setBoot({ progress: "ready", pct: 100 });
-        setTimeout(() => setBoot(null), 300);
-        runCode(code, []);
-      }
-    });
+    (async () => {
+      setBoot({ progress: "loading sample", pct: 10 });
+      try {
+        const resp = await fetch(SAMPLE_URL);
+        if (resp.ok) {
+          const text = await resp.text();
+          if (!cancelled) setCode(text);
+        }
+      } catch {}
+      ensurePyodide((msg) => {
+        if (cancelled) return;
+        const found = stages.find(s => s[0] === msg);
+        setBoot({ progress: msg, pct: found ? found[1] : 0 });
+      }).then(() => {
+        if (!cancelled) {
+          setBoot({ progress: "ready", pct: 100 });
+          setTimeout(() => setBoot(null), 300);
+        }
+      });
+    })();
     return () => { cancelled = true; };
   }, []);
 

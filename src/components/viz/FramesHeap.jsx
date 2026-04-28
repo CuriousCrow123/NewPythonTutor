@@ -102,7 +102,10 @@ export function FramesHeap({ step, prevStep, focusId, setFocusId, pointerStyle, 
     if (allIds.get(focusId).firstStep > currentStep) setFocusId?.(null);
   }, [currentStep, focusId, allIds, setFocusId]);
 
-  const historyEvents = useMemo(() => focusId ? collectHistory(trace, focusId) : [], [trace, focusId]);
+  const historyEvents = useMemo(() => {
+    if (!focusId) return [];
+    return collectHistory(trace, focusId).filter(e => e.step <= currentStep);
+  }, [trace, focusId, currentStep]);
 
   if (!step) return <div style={{ padding: 20, color: "var(--fg-muted)" }}>no trace</div>;
 
@@ -224,27 +227,15 @@ export function FramesHeap({ step, prevStep, focusId, setFocusId, pointerStyle, 
 
       {hic ? (
         <div className="viz-col-collapsed" onClick={() => toggle("history")}>
-          <span className="col-label-v">◂ history</span>
+          <span className="col-label-v">◂ object history</span>
         </div>
       ) : (
         <div className="history-col">
           <div className="section-label">
-            history
+            object history{focusId && <span style={{ textTransform: "none", letterSpacing: 0, color: "var(--fg-dim)" }}>· id{focusId}</span>}
             <button className="col-collapse-btn" onClick={() => toggle("history")} title="collapse">▸</button>
           </div>
-          <div className="history-track-bar">
-            {[...allIds.entries()]
-              .filter(([, info]) => info.firstStep <= currentStep)
-              .slice(0, 16)
-              .map(([id]) => (
-                <span key={id}
-                      className={"pin" + (focusId == id ? " active" : "")}
-                      onClick={() => setFocusId?.(focusId == id ? null : id)}>
-                  {allIds.get(id).label.slice(0, 18)}
-                </span>
-              ))}
-          </div>
-          {!focusId && <div className="empty" style={{ padding: "12px 0" }}>select an object to track</div>}
+          {!focusId && <div className="empty" style={{ padding: "12px 0" }}>click an object in frames or heap</div>}
           {focusId && (
             <div className="history-cards">
               {historyEvents.map((e, i) => (

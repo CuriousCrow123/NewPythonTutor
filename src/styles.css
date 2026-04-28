@@ -1060,12 +1060,10 @@ button { font-family: inherit; color: inherit; }
   scroll-snap-type: x proximity;
 }
 .history-card {
-  flex: 0 0 220px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 10px 12px;
-  scroll-snap-align: start;
+  padding: 8px 10px;
   cursor: pointer;
   position: relative;
   font-family: var(--mono-font, "JetBrains Mono", monospace);
@@ -1184,8 +1182,8 @@ button { font-family: inherit; color: inherit; }
   opacity: 0.25;
   transition: opacity 1s ease;
 }
-.npt-executed-line { background: var(--accent-warm) !important; opacity: 0.25; }
-.npt-executed-margin { border-left: 2px solid var(--accent-warm) !important; }
+.npt-executed-line { background: rgba(255, 158, 100, 0.12) !important; }
+.npt-executed-margin { background: rgba(255, 158, 100, 0.12) !important; }
 .npt-active-line { background: var(--hl-line) !important; }
 .npt-active-margin { background: var(--hl-line) !important; }
 .npt-active-glyph::before {
